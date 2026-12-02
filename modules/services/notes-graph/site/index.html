@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Граф заметок</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Runs before the first paint so the saved theme does not flash. -->
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <main id="stage">
+    <svg id="graph" aria-label="Граф заметок"></svg>
+
+    <header class="overlay">
+      <h1 id="graph-title">Граф заметок</h1>
+      <p id="graph-stats"></p>
+      <details id="legend" class="legend">
+        <summary>Группы</summary>
+        <ul id="legend-list"></ul>
+      </details>
+    </header>
+
+    <button id="theme-toggle" class="icon-button" type="button" aria-label="Сменить тему"></button>
+
+    <p class="hint">Колесо — масштаб · перетаскивание — сдвиг · клик по узлу — открыть заметку</p>
+  </main>
+
+  <aside id="panel" aria-hidden="true">
+    <div class="panel-bar">
+      <span id="panel-path"></span>
+      <button id="panel-close" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <div class="panel-scroll">
+      <h1 id="panel-title"></h1>
+      <dl id="panel-props" class="props"></dl>
+      <article id="panel-body" class="note"></article>
+      <section class="panel-links">
+        <h3>Связи</h3>
+        <div id="panel-neighbours" class="chips"></div>
+      </section>
+    </div>
+  </aside>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

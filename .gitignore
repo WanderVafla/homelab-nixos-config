@@ -5,3 +5,5 @@ result
 *~
 .DS_Store
 .envrc
+.playwright-mcp/
+__pycache__/

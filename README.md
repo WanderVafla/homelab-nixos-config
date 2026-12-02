@@ -8,6 +8,8 @@ NixOS flake for `homelab-server`.
   `modules/hermes/agent-skills/` holds the agent's own skills (Markdown only).
 - `modules/base/hermes-policy/` — the agent's instructions (AGENTS.md, SOUL.md, the owner's
   skills), mounted read-only into the container.
+- `modules/services/notes-graph/` — graph page of the owner's Obsidian notes, served on port 8080
+  (LAN and tailnet). The notes are not in git: `publish.sh` on the laptop copies them to the server.
 - `secrets/` — agenix recipients and encrypted secrets.
 
 ## Deploying
