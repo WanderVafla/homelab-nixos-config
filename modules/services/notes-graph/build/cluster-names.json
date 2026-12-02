@@ -1,0 +1,8 @@
+{
+  "_comment": "Legend names for node colours. Key: a note that belongs to the cluster; value: the cluster's name. A cluster without a name here is named after its most linked note.",
+  "три фактора промпта": "Промпты и контекст",
+  "когнитивная капитуляция": "Критическое мышление",
+  "построение системы вокруг ИИ": "Работа с агентом",
+  "harness": "Harness и инструкции",
+  "повторение и упражнения": "Учёба"
+}
