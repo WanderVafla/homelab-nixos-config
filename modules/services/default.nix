@@ -6,5 +6,6 @@
     ./anki-sync-server.nix
     ./monitoring.nix
     ./notes-graph
+    ./phone-hub
   ];
 }
