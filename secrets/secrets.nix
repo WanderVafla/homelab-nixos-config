@@ -21,4 +21,9 @@ in
   # API_SERVER_KEY=<key> for the Hermes API server. Read by the owner's login (hermes-chat over
   # SSH) and mounted into the hermes container.
   "hermes-api-env.age".publicKeys = all;
+  # Environment of ntfy: NTFY_AUTH_USERS, NTFY_AUTH_ACCESS, NTFY_AUTH_TOKENS (phone, laptop, ringer).
+  "phone-hub-ntfy.age".publicKeys = all;
+  # Environment of the notification ringer: NTFY_TOKEN, PHONE_ADDRESS, PHONE_RING_TOKEN,
+  # LAPTOP_ADDRESS, LAPTOP_RING_TOKEN.
+  "phone-hub-ringer.age".publicKeys = all;
 }

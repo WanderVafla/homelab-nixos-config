@@ -1,0 +1,10 @@
+[package]
+name = "phone-hub-ringer"
+version = "0.1.0"
+edition = "2024"
+description = "Rings devices for messages that wait in ntfy, and archives them"
+
+[dependencies]
+rusqlite = "0.37"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
