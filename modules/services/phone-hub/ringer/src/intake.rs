@@ -1,13 +1,14 @@
 //! Takes each line that ntfy sends.
 
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Deserialize;
 
-use crate::archive::{Archive, Arrival};
-use crate::bell::Bell;
-use crate::envelope::{Device, Envelope, Unreadable};
+use crate::archive::Archive;
+use crate::envelope::{Envelope, Unreadable};
+use crate::record::Arrival;
 
 /// A line of ntfy's stream, as far as it matters here.
 #[derive(Deserialize)]
@@ -15,19 +16,19 @@ struct Event {
     id: String,
     event: String,
     #[serde(default)]
-    topic: String,
-    #[serde(default)]
     message: String,
 }
 
 pub struct Intake {
     archive: Arc<Mutex<Archive>>,
-    bells: Vec<Bell>,
+    follow_window: i64,
+    /// Wakes the office, which posts what was queued.
+    office: Sender<()>,
 }
 
 impl Intake {
-    pub fn new(archive: Arc<Mutex<Archive>>, bells: Vec<Bell>) -> Self {
-        Self { archive, bells }
+    pub fn new(archive: Arc<Mutex<Archive>>, follow_window: i64, office: Sender<()>) -> Self {
+        Self { archive, follow_window, office }
     }
 
     /// ntfy's id of the last message that was taken.
@@ -45,21 +46,18 @@ impl Intake {
         if event.event != "message" {
             return Ok(());
         }
-        let parsed = Envelope::parse(&event.message);
+        let json = &event.message;
         let mut archive = self.archive.lock().unwrap();
-        let envelope = match &parsed {
+        match Envelope::parse(json) {
+            Ok(envelope) => archive.take(&Arrival { cursor: &event.id, json, envelope: &envelope }, self.follow_window, now()),
+            Err(Unreadable::UnknownKind { id, from }) => archive.pass_on(&event.id, &id, from, json, now()),
             Err(Unreadable::Invalid(e)) => {
-                eprintln!("message {} in {} is skipped: {e}", event.id, event.topic);
-                return archive.skip(&event.id, now()).map_err(|e| e.to_string());
+                eprintln!("message {} is skipped: {e}", event.id);
+                archive.skip(&event.id, now())
             }
-            Err(Unreadable::UnknownKind) => None,
-            Ok(envelope) => Some(envelope),
-        };
-        let arrival = Arrival { cursor: &event.id, topic: &event.topic, json: &event.message, envelope };
-        archive.take(&arrival, now()).map_err(|e| format!("cannot archive message {}: {e}", event.id))?;
-        drop(archive);
-        let receiver = Device::of_topic(&event.topic);
-        self.bells.iter().filter(|bell| Some(bell.device) == receiver).for_each(Bell::wake);
+        }
+        .map_err(|e| format!("cannot archive message {}: {e}", event.id))?;
+        let _ = self.office.send(());
         Ok(())
     }
 }
@@ -71,25 +69,30 @@ pub fn now() -> i64 {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use std::sync::mpsc;
 
-    fn line(id: &str, topic: &str, message: &str) -> String {
-        serde_json::json!({ "id": id, "event": "message", "topic": topic, "message": message }).to_string()
+    use super::*;
+    use crate::envelope::Device;
+
+    fn line(id: &str, message: &str) -> String {
+        serde_json::json!({ "id": id, "event": "message", "topic": "incoming", "message": message }).to_string()
     }
 
     #[test]
     fn every_message_moves_the_cursor_and_only_good_ones_wait() {
         let archive = Arc::new(Mutex::new(Archive::in_memory()));
-        let mut intake = Intake::new(archive.clone(), Vec::new());
-        let waiting = || archive.lock().unwrap().next_pending(Device::Phone, now()).unwrap();
+        let (office, _wakes) = mpsc::channel();
+        let mut intake = Intake::new(archive.clone(), 0, office);
+        let waiting = || archive.lock().unwrap().next_unposted().unwrap();
         intake.take("not json").unwrap();
-        intake.take(r#"{"id":"0","event":"keepalive","topic":"phone"}"#).unwrap();
+        intake.take(r#"{"id":"0","event":"keepalive","topic":"incoming"}"#).unwrap();
         assert_eq!(intake.cursor().unwrap(), None);
-        intake.take(&line("1", "phone", "hi")).unwrap();
+        intake.take(&line("1", "hi")).unwrap();
         assert_eq!((intake.cursor().unwrap().as_deref(), waiting()), (Some("1"), None));
-        // The device may know a kind that is new here.
+        // The other device may know a kind that is new here.
         let unknown = include_str!("../examples/unknown-kind.json");
-        intake.take(&line("2", "phone", unknown)).unwrap();
-        assert_eq!((intake.cursor().unwrap().as_deref(), waiting().unwrap().json.as_str()), (Some("2"), unknown));
+        intake.take(&line("2", unknown)).unwrap();
+        let passed = waiting().unwrap();
+        assert_eq!((intake.cursor().unwrap().as_deref(), passed.device, passed.json.as_str()), (Some("2"), Device::Phone, unknown));
     }
 }
