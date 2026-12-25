@@ -10,7 +10,7 @@ NixOS flake for `homelab-server`.
   skills), mounted read-only into the container.
 - `modules/services/notes-graph/` — graph page of the owner's Obsidian notes, served on port 8080
   (LAN and tailnet). The notes are not in git: `publish.sh` on the laptop copies them to the server.
-- `modules/services/phone-hub/` — notification hub for the owner's phone and laptop: ntfy keeps
+- `modules/services/phone-hub/` — notification hub (routing, delivery, archive) for the owner's phone and laptop: ntfy keeps
   messages while a device is offline, a small Rust program delivers and archives them (tailnet only).
 - `secrets/` — agenix recipients and encrypted secrets.
 

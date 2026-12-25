@@ -1,1 +1,1 @@
-{"id":"5d8f3c1e-52e6-4d0e-8c43-0c8f7ab1d002","kind":"notice","created_at":1798142640000,"shown":["laptop","phone"],"body":{"id":"5d8f3c1e-52e6-4d0e-8c43-0c8f7ab1d002","title":"Disk is full","text":"","urgency":"urgent","source":"","created_at":1798142640000}}
+{"id":"5d8f3c1e-52e6-4d0e-8c43-0c8f7ab1d002","kind":"notice","from":"laptop","created_at":1798142640000,"shown":["laptop","phone"],"body":{"id":"5d8f3c1e-52e6-4d0e-8c43-0c8f7ab1d002","title":"Disk is full","text":"","urgency":"urgent","source":"","created_at":1798142640000}}

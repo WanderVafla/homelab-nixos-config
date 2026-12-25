@@ -1,1 +1,1 @@
-{"id":"0b0f4a52-7a4e-4d5f-9d0c-6f1f2f0c7a11","kind":"notice","created_at":1798142633123,"body":{"id":"0b0f4a52-7a4e-4d5f-9d0c-6f1f2f0c7a11","title":"Готово · nixos","text":"The build has ended.\nNo errors.","urgency":"normal","source":"claude","created_at":1798142633123}}
+{"id":"0b0f4a52-7a4e-4d5f-9d0c-6f1f2f0c7a11","kind":"notice","from":"laptop","created_at":1798142633123,"body":{"id":"0b0f4a52-7a4e-4d5f-9d0c-6f1f2f0c7a11","title":"Готово · nixos","text":"The build has ended.\nNo errors.","urgency":"normal","source":"claude","created_at":1798142633123}}

@@ -43,7 +43,8 @@ impl Answer {
     }
 }
 
-pub fn spawn(archive: Arc<Mutex<Archive>>, receiver: Receiver) -> Bell {
+/// `left` is called when the device does not answer.
+pub fn spawn(archive: Arc<Mutex<Archive>>, receiver: Receiver, left: impl Fn(Device) + Send + 'static) -> Bell {
     let (wake, events) = mpsc::channel();
     let device = receiver.device;
     // What waited before a restart.
@@ -56,7 +57,13 @@ pub fn spawn(archive: Arc<Mutex<Archive>>, receiver: Receiver) -> Bell {
             }
             Answer::of(answer)
         };
-        follow(&events, || empty(&archive, device, &ring));
+        follow(&events, || {
+            let empty = empty(&archive, device, &ring);
+            if !empty {
+                left(device);
+            }
+            empty
+        });
     });
     Bell { device, wake }
 }
@@ -102,7 +109,7 @@ fn empty(archive: &Mutex<Archive>, device: Device, ring: &dyn Fn(&Pending) -> An
         if answer == Answer::Offline {
             return false;
         }
-        if let Err(e) = archive.lock().unwrap().rung(device, &message, answer == Answer::Taken, now()) {
+        if let Err(e) = archive.lock().unwrap().done(&message, answer == Answer::Taken, now()) {
             eprintln!("cannot note the delivery of {}: {e}", message.id);
             return false;
         }
@@ -114,15 +121,18 @@ mod tests {
     use std::cell::RefCell;
 
     use super::*;
-    use crate::archive::Arrival;
     use crate::envelope::Envelope;
+    use crate::record::Arrival;
 
     fn archive_with(ids: &[&str]) -> Mutex<Archive> {
         let mut archive = Archive::in_memory();
         for id in ids {
-            let json = format!(r#"{{"id":"{id}","kind":"notice","created_at":1000,"body":{{"title":"Hi"}}}}"#);
+            let json = format!(r#"{{"id":"{id}","kind":"notice","from":"laptop","created_at":1000,"body":{{"title":"Hi"}}}}"#);
             let envelope = Envelope::parse(&json).unwrap();
-            archive.take(&Arrival { cursor: id, topic: "phone", json: &json, envelope: Some(&envelope) }, now()).unwrap();
+            // Nothing is known about the laptop, so the notices go to the phone.
+            archive.take(&Arrival { cursor: id, json: &json, envelope: &envelope }, 0, now()).unwrap();
+            let waiting = archive.next_unposted().unwrap().unwrap();
+            archive.posted(&waiting).unwrap();
         }
         Mutex::new(archive)
     }

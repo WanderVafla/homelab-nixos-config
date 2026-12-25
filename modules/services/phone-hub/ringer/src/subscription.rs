@@ -7,7 +7,7 @@ use std::time::Duration;
 use crate::http;
 use crate::intake::Intake;
 
-const TOPICS: &str = "phone,laptop,archive";
+const TOPIC: &str = "incoming";
 
 /// ntfy sends a keepalive every 45 s, so a longer silence means a dead connection.
 const SILENCE: Duration = Duration::from_secs(120);
@@ -19,7 +19,7 @@ pub fn follow<T>(ntfy: &str, token: &str, intake: &mut Intake) -> Result<T, Stri
     loop {
         // The cursor is read each time, so nothing is lost or repeated between two connections.
         let since = intake.cursor()?.unwrap_or_else(|| "all".into());
-        match http::stream(ntfy, &format!("/{TOPICS}/json?since={since}"), token, SILENCE) {
+        match http::stream(ntfy, &format!("/{TOPIC}/json?since={since}"), token, SILENCE) {
             Ok(stream) => {
                 eprintln!("reading from ntfy");
                 quiet = false;
