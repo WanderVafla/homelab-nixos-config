@@ -4,7 +4,7 @@
 {
   imports = [
     ./anki-sync-server.nix
-    ./monitoring.nix
+    ./monitoring
     ./notes-graph
     ./phone-hub
     ./second-screen
