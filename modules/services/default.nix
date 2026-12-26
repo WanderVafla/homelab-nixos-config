@@ -7,5 +7,6 @@
     ./monitoring.nix
     ./notes-graph
     ./phone-hub
+    ./second-screen
   ];
 }
