@@ -3,6 +3,8 @@
 # tailscale0 is a trusted interface. The admin password and the database encryption key are
 # generated once on the host (the owner reads the password with:
 # sudo cat /var/lib/grafana-admin-password) and are never in git.
+# Every JSON file in ./dashboards becomes a read-only dashboard: homelab-wall is the home page and fits
+# the 1920x1080 display of the server, homelab-server has the details.
 { config, ... }:
 
 let
@@ -66,6 +68,7 @@ in
         secret_key = "$__file{${secretKeyFile}}";
       };
       users.allow_sign_up = false;
+      dashboards.default_home_dashboard_path = "${./dashboards}/homelab-wall.json";
       analytics.reporting_enabled = false;
     };
     provision = {
@@ -77,6 +80,15 @@ in
           url = "http://localhost:${toString config.services.prometheus.port}";
           isDefault = true;
           editable = false;
+          # Same as the Prometheus scrape interval: Grafana sizes $__rate_interval from it, and
+          # a shorter value leaves rate() with one sample, which gives empty graphs.
+          jsonData.timeInterval = "1m";
+        }
+      ];
+      dashboards.settings.providers = [
+        {
+          name = "homelab";
+          options.path = ./dashboards;
         }
       ];
     };
