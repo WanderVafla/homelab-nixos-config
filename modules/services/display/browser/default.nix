@@ -2,12 +2,13 @@
 # text clipboard here and back, the sound plays there, and the laptop sends its dark or light mode to
 # `homelab-browser-theme` over SSH.
 # The laptop side is home/modules/homelab-mouse in its own configuration.
-# Ctrl+Tab switches pages; Ctrl+Alt+F1 on the server's own keyboard opens the login console.
+# It starts in full screen: Ctrl+Tab switches pages, F11 shows or hides the tabs and the address bar.
+# Ctrl+Alt+F1 on the server's own keyboard opens the login console.
 { config, lib, pkgs, ... }:
 
 let
   pages = [
-    "http://homelab-server:3000" # Grafana
+    "http://homelab-server:3000/d/homelab-wall?kiosk" # Grafana, without its menus
     "http://homelab-server:8080" # notes graph
   ];
 
@@ -73,7 +74,7 @@ lib.mkMerge [
       # The sockets that start PipeWire; a session older than sound.nix does not have them yet.
       systemctl --user start pipewire.socket pipewire-pulse.socket || true
 
-      exec chromium --ozone-platform=wayland --start-maximized --no-first-run \
+      exec chromium --ozone-platform=wayland --start-fullscreen --no-first-run \
         --hide-crash-restore-bubble --password-store=basic \
         --user-data-dir=/var/lib/homelab-browser/profile \
         ${lib.escapeShellArgs pages}
