@@ -1,0 +1,118 @@
+diff -ru a/cage.c b/cage.c
+--- a/cage.c	2026-12-26 22:27:26.788503617 +0100
++++ b/cage.c	2026-12-26 22:27:26.805793043 +0100
+@@ -23,6 +23,7 @@
+ #include <wlr/render/allocator.h>
+ #include <wlr/render/wlr_renderer.h>
+ #include <wlr/types/wlr_compositor.h>
++#include <wlr/types/wlr_data_control_v1.h>
+ #include <wlr/types/wlr_data_device.h>
+ #include <wlr/types/wlr_export_dmabuf_v1.h>
+ #include <wlr/types/wlr_foreign_toplevel_management_v1.h>
+@@ -395,6 +396,12 @@
+ 		ret = 1;
+ 		goto end;
+ 	}
++
++	if (!wlr_data_control_manager_v1_create(server.wl_display)) {
++		wlr_log(WLR_ERROR, "Unable to create the data control manager");
++		ret = 1;
++		goto end;
++	}
+ 
+ 	if (!wlr_primary_selection_v1_device_manager_create(server.wl_display)) {
+ 		wlr_log(WLR_ERROR, "Unable to create primary selection device manager");
+diff -ru a/seat.c b/seat.c
+--- a/seat.c	2026-12-26 22:27:26.789937126 +0100
++++ b/seat.c	2026-12-26 22:27:26.806091978 +0100
+@@ -111,6 +111,24 @@
+ }
+ 
+ static void
++hide_cursor(struct cg_seat *seat)
++{
++	seat->cursor_hidden = true;
++	/* Ends hover effects too, and stops the client from setting a cursor. */
++	wlr_seat_pointer_notify_clear_focus(seat->seat);
++	wlr_cursor_unset_image(seat->cursor);
++}
++
++static void
++show_cursor(struct cg_seat *seat)
++{
++	if (seat->cursor_hidden) {
++		seat->cursor_hidden = false;
++		wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager, DEFAULT_XCURSOR);
++	}
++}
++
++static void
+ update_capabilities(struct cg_seat *seat)
+ {
+ 	uint32_t caps = 0;
+@@ -129,8 +147,6 @@
+ 	/* Hide cursor if the seat doesn't have pointer capability. */
+ 	if ((caps & WL_SEAT_CAPABILITY_POINTER) == 0) {
+ 		wlr_cursor_unset_image(seat->cursor);
+-	} else {
+-		wlr_cursor_set_xcursor(seat->cursor, seat->xcursor_manager, DEFAULT_XCURSOR);
+ 	}
+ }
+ 
+@@ -200,6 +216,7 @@
+ 	wl_list_remove(&pointer->destroy.link);
+ 	free(pointer);
+ 
++	hide_cursor(seat);
+ 	update_capabilities(seat);
+ }
+ 
+@@ -621,6 +638,10 @@
+ process_cursor_motion(struct cg_seat *seat, uint32_t time_msec, double dx, double dy, double dx_unaccel,
+ 		      double dy_unaccel)
+ {
++	if (seat->cursor_hidden) {
++		return;
++	}
++
+ 	double sx, sy;
+ 	struct wlr_seat *wlr_seat = seat->seat;
+ 	struct wlr_surface *surface = NULL;
+@@ -653,6 +674,8 @@
+ 	struct cg_seat *seat = wl_container_of(listener, seat, cursor_motion_absolute);
+ 	struct wlr_pointer_motion_absolute_event *event = data;
+ 
++	show_cursor(seat);
++
+ 	double lx, ly;
+ 	wlr_cursor_absolute_to_layout_coords(seat->cursor, &event->pointer->base, event->x, event->y, &lx, &ly);
+ 
+@@ -670,6 +693,7 @@
+ 	struct cg_seat *seat = wl_container_of(listener, seat, cursor_motion_relative);
+ 	struct wlr_pointer_motion_event *event = data;
+ 
++	show_cursor(seat);
+ 	wlr_cursor_move(seat->cursor, &event->pointer->base, event->delta_x, event->delta_y);
+ 	process_cursor_motion(seat, event->time_msec, event->delta_x, event->delta_y, event->unaccel_dx,
+ 			      event->unaccel_dy);
+@@ -873,6 +897,8 @@
+ 	seat->request_set_primary_selection.notify = handle_request_set_primary_selection;
+ 	wl_signal_add(&seat->seat->events.request_set_primary_selection, &seat->request_set_primary_selection);
+ 
++	seat->cursor_hidden = true;
++
+ 	wl_list_init(&seat->keyboards);
+ 	wl_list_init(&seat->keyboard_groups);
+ 	wl_list_init(&seat->pointers);
+diff -ru a/seat.h b/seat.h
+--- a/seat.h	2026-12-26 22:27:26.789979164 +0100
++++ b/seat.h	2026-12-26 22:27:26.805934175 +0100
+@@ -15,6 +15,8 @@
+ #define XCURSOR_SIZE 24
+ 
+ struct cg_seat {
++	/* From the start, or since a pointer was removed, until one moves. */
++	bool cursor_hidden;
+ 	struct wlr_seat *seat;
+ 	struct cg_server *server;
+ 	struct wl_listener destroy;
