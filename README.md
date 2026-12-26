@@ -12,6 +12,8 @@ NixOS flake for `homelab-server`.
   (LAN and tailnet). The notes are not in git: `publish.sh` on the laptop copies them to the server.
 - `modules/services/phone-hub/` — notification hub (routing, delivery, archive) for the owner's phone and laptop: ntfy keeps
   messages while a device is offline, a small Rust program delivers and archives them (tailnet only).
+- `modules/services/second-screen/` — shows the laptop's virtual second monitor on the display connected
+  to the server (Moonlight), while the laptop streams it.
 - `secrets/` — agenix recipients and encrypted secrets.
 
 ## Deploying
