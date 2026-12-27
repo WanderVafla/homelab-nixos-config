@@ -10,6 +10,8 @@ NixOS flake for `homelab-server`.
   skills), mounted read-only into the container.
 - `modules/services/monitoring/` — Prometheus and Grafana (port 3000, tailnet only). Dashboards are the
   JSON files in `dashboards/`; the Grafana UI cannot save changes to them.
+- `modules/services/forgejo/` — git server with a copy of the owner's projects (tailnet only): web on
+  port 3001, git over SSH on port 2222. The first push to a new repository creates it, private.
 - `modules/services/notes-graph/` — graph page of the owner's Obsidian notes, served on port 8080
   (LAN and tailnet). The notes are not in git: `publish.sh` on the laptop copies them to the server.
 - `modules/services/phone-hub/` — notification hub (routing, delivery, archive) for the owner's phone and laptop: ntfy keeps
