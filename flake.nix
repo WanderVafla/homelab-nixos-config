@@ -13,8 +13,12 @@
   outputs = { self, nixpkgs, agenix, ... }@inputs:
     let
       system = "x86_64-linux";
+      pkgs = nixpkgs.legacyPackages.${system};
     in
     {
+      # Tests that need no server and no network; CI runs them with `nix flake check`.
+      checks.${system}.deploy-fetch = pkgs.callPackage ./modules/base/deploy/tests { };
+
       nixosConfigurations.homelab-server = nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = { inherit inputs; };

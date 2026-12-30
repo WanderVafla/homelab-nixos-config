@@ -28,9 +28,10 @@ let
       ADMIN_USER="WanderVafla"
       STATE_DIR="${stateDir}"
       TRIGGER_DIR="${triggerDir}"
+      FETCH_TIMEOUT=300
       HEALTH_TIMEOUT=120
       HEALTH_UNITS="${lib.concatStringsSep " " healthUnits}"
-    '' + builtins.readFile ./homelab-deploy.sh;
+    '' + builtins.readFile ./fetch.sh + builtins.readFile ./homelab-deploy.sh;
   };
 in
 {

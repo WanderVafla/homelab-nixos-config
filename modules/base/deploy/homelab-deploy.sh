@@ -2,9 +2,8 @@
 # -> promote to boot default, or roll back to the previous system.
 #
 # Settings (REMOTE, BRANCH, HOST, ADMIN_USER, STATE_DIR, TRIGGER_DIR, HEALTH_TIMEOUT, HEALTH_UNITS)
-# are prepended by the Nix module.
+# and fetch.sh are prepended by the Nix module.
 
-REPO="$STATE_DIR/repo"
 STATUS_FILE="$STATE_DIR/status.json"
 DEPLOYED_FILE="$STATE_DIR/deployed-rev"
 FAILED_FILE="$STATE_DIR/failed-rev"
@@ -40,15 +39,6 @@ require_root() {
     echo "homelab-deploy must run as root (use sudo)" >&2
     exit 1
   fi
-}
-
-# Fetch the branch and print the newest commit hash.
-sync_repo() {
-  if [[ ! -d $REPO/.git ]]; then
-    git clone --quiet "$REMOTE" "$REPO"
-  fi
-  git -C "$REPO" fetch --quiet origin "$BRANCH"
-  git -C "$REPO" rev-parse FETCH_HEAD
 }
 
 # Git pathspecs that select every protected file.
@@ -164,7 +154,7 @@ cmd_run() {
   rm -f "$TRIGGER_DIR"/*
 
   local rev
-  rev=$(sync_repo)
+  rev=$(sync_repo) || exit 1
   if [[ $rev == "$(read_file "$DEPLOYED_FILE")" ]]; then
     log "up to date at ${rev:0:7}"
     return
@@ -262,6 +252,7 @@ cmd_status() {
   echo "deployed: $(read_file "$DEPLOYED_FILE")"
   echo "pending approval: $(read_file "$PENDING_FILE")"
   echo "last failed: $(read_file "$FAILED_FILE")"
+  echo "GitHub access error: $(read_file "$FETCH_ERROR_FILE")"
 }
 
 case "${1:-run}" in
