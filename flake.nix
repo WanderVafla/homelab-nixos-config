@@ -17,7 +17,10 @@
     in
     {
       # Tests that need no server and no network; CI runs them with `nix flake check`.
-      checks.${system}.deploy-fetch = pkgs.callPackage ./modules/base/deploy/tests { };
+      checks.${system} = {
+        approval-bot = pkgs.callPackage ./modules/base/approval-bot/tests { };
+        deploy-fetch = pkgs.callPackage ./modules/base/deploy/tests { };
+      };
 
       nixosConfigurations.homelab-server = nixpkgs.lib.nixosSystem {
         inherit system;
