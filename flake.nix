@@ -22,6 +22,10 @@
         deploy-fetch = pkgs.callPackage ./modules/base/deploy/tests { };
       };
 
+      # Tests in a virtual machine: too slow for CI, run them on the laptop.
+      packages.${system}.deploy-trigger-test =
+        pkgs.callPackage ./modules/base/deploy/tests/trigger.nix { };
+
       nixosConfigurations.homelab-server = nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = { inherit inputs; };

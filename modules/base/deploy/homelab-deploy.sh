@@ -1,7 +1,7 @@
 # Pull-based NixOS deployer: fetch -> approval gate -> build -> invariants -> test -> health check
 # -> promote to boot default, or roll back to the previous system.
 #
-# Settings (REMOTE, BRANCH, HOST, ADMIN_USER, STATE_DIR, TRIGGER_DIR, HEALTH_TIMEOUT, HEALTH_UNITS)
+# Settings (REMOTE, BRANCH, HOST, ADMIN_USER, STATE_DIR, HEALTH_TIMEOUT, HEALTH_UNITS)
 # and fetch.sh are prepended by the Nix module.
 
 STATUS_FILE="$STATE_DIR/status.json"
@@ -149,9 +149,6 @@ cmd_run() {
     log "another deploy is running"
     return
   fi
-
-  # A trigger file has done its job once a run starts.
-  rm -f "$TRIGGER_DIR"/*
 
   local rev
   rev=$(sync_repo) || exit 1

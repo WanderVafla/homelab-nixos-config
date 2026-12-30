@@ -27,7 +27,6 @@ let
       HOST="homelab-server"
       ADMIN_USER="WanderVafla"
       STATE_DIR="${stateDir}"
-      TRIGGER_DIR="${triggerDir}"
       FETCH_TIMEOUT=300
       HEALTH_TIMEOUT=120
       HEALTH_UNITS="${lib.concatStringsSep " " healthUnits}"
@@ -54,6 +53,8 @@ in
       description = "Pull and apply homelab-nixos-config with rollback";
       wants = [ "network-online.target" ];
       after = [ "network-online.target" ];
+      # Many triggers in a row must not make systemd refuse the next start, for example an approval.
+      startLimitIntervalSec = 0;
       # Never restart this unit during its own switch-to-configuration run.
       restartIfChanged = false;
       environment.HOME = "/root";
@@ -63,11 +64,13 @@ in
       };
     };
 
-    # Run a deploy as soon as a file appears in the trigger directory.
+    # Run a deploy as soon as something changes in the trigger directory. The container owns its
+    # content, so the host reacts only to the change and never reads or deletes anything there.
+    # PathChanged, unlike PathExistsGlob, does not start the service again for what is left there.
     systemd.paths.homelab-deploy-trigger = {
       wantedBy = [ "paths.target" ];
       pathConfig = {
-        PathExistsGlob = "${triggerDir}/*";
+        PathChanged = triggerDir;
         Unit = "homelab-deploy.service";
       };
     };
