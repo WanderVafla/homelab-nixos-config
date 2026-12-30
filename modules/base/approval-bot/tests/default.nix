@@ -6,5 +6,6 @@ let
 in
 runCommand "approval-bot-test" { nativeBuildInputs = [ fakeCurl jq ]; } ''
   bash ${./messages.sh} ${../skill-watch.sh} ${../approval-bot.sh}
+  bash ${./skill-message.sh} ${../skill-watch.sh}
   touch $out
 ''
