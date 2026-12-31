@@ -1,4 +1,4 @@
-# Pull-based NixOS deployer: fetch -> approval gate -> build -> invariants -> test -> health check
+# Pull-based NixOS deployer: fetch -> approval gate -> invariants -> flake check -> build -> test -> health check
 # -> promote to boot default, or roll back to the previous system.
 #
 # Settings (WEB_URL, HOST, ADMIN_USER, STATE_DIR, HEALTH_TIMEOUT, HEALTH_UNITS)
@@ -107,13 +107,19 @@ deploy() { # rev
   local rev=$1 flake new prev missing
   flake="git+file://$REPO?rev=$rev"
 
-  write_status checking "$rev" "evaluating invariants"
+  write_status checking "$rev" "evaluating invariants and running nix flake check"
   if ! missing=$(violated_invariants "$flake"); then
     fail "$rev" "evaluation failed"
     return
   fi
   if [[ -n $missing ]]; then
     fail "$rev" "invariants violated: $missing"
+    return
+  fi
+
+  # Nothing else runs the tests before a deploy.
+  if ! nix flake check "$flake"; then
+    fail "$rev" "nix flake check failed"
     return
   fi
 
