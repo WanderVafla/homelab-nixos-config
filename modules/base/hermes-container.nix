@@ -4,6 +4,9 @@
 
 let
   hermesUid = 2000;
+  forgejoTokenDir = "/run/secrets/forgejo";
+  repository = config.homelab.repository;
+  forgejoPort = config.services.forgejo.settings.server.HTTP_PORT;
 in
 {
   containers.hermes = {
@@ -19,7 +22,13 @@ in
         hostPath = config.age.secrets.hermes-env.path;
         isReadOnly = true;
       };
-      # Deployer state (status.json, revisions, public repo clone), read-only.
+      # Token of the agent's Forgejo account, renewed on the host. The directory and not the file, so
+      # a new token shows up without a restart.
+      ${forgejoTokenDir} = {
+        hostPath = config.homelab.hermesForgejoTokenDir;
+        isReadOnly = true;
+      };
+      # Deployer state (status.json, revisions, clone of this repository), read-only.
       "/var/lib/homelab-deploy" = {
         hostPath = "/var/lib/homelab-deploy";
         isReadOnly = true;
@@ -35,6 +44,12 @@ in
       imports = [ ../hermes ];
 
       system.stateVersion = "26.05";
+
+      homelab.repository = {
+        serverUrl = "http://${config.containers.hermes.hostAddress}:${toString forgejoPort}";
+        fullName = "${repository.owner}/${repository.name}";
+        tokenFile = "${forgejoTokenDir}/token";
+      };
 
       # Fixed ids so file ownership matches on host-side bind mounts.
       users.users.hermes.uid = hermesUid;

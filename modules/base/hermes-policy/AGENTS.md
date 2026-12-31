@@ -1,37 +1,45 @@
 # Working with the homelab repository
 
-The server configuration lives in `WanderVafla/homelab-nixos-config` (NixOS flake).
-The host applies `main` automatically. You change the server only through pull requests.
+The server configuration lives in `vladyslav/homelab-nixos-config` (NixOS flake) in Forgejo on the
+host: `http://10.231.0.1:3001`. The host applies `main` automatically. You change the server through
+pull requests; only your own skills go to `main` directly. The repository on GitHub is a copy: never
+use it.
 
 ## Setup
 
 - Work in `/var/lib/hermes/workspace/homelab-nixos-config`.
-  If it is missing: `gh repo clone WanderVafla/homelab-nixos-config`.
-- `gh` and `git` authenticate with `HOMELAB_REPO_TOKEN` (the `gh` wrapper exports it as `GH_TOKEN`).
-  Never print, log or commit it.
+  If it is missing: `git clone http://10.231.0.1:3001/vladyslav/homelab-nixos-config.git`.
+  If `git remote get-url origin` still names github.com:
+  `git remote set-url origin http://10.231.0.1:3001/vladyslav/homelab-nixos-config.git`.
+- `git` and `homelab-pr` authenticate by themselves as `hermes` with the token in
+  `/run/secrets/forgejo/token`. Never print, log or commit it.
 
 ## Making a change
 
 1. `git switch main && git pull`, then `git switch -c <short-topic>`.
 2. Edit the files. Keep each module to one idea, comments in English.
 3. Commit with a clear English message and push the branch.
-4. Open a PR: `gh pr create --fill`. Write the PR title and body in English.
-5. Wait for CI: `gh pr checks --watch`. CI runs `nix flake check` and a dry-run build.
-   You cannot build Nix inside this container, so CI is your only build check.
+4. Open a PR from that branch: `homelab-pr create "<title>" <<<"<description>"`. Write both in English.
+   Start the title with `WIP: ` while it is not ready to merge.
+5. Read its state and the owner's comments: `homelab-pr view <number>`; all open ones: `homelab-pr list`.
+   To change a PR, push to its branch.
+
+Nothing checks a PR before the merge, and you cannot build Nix inside this container. The host runs
+`nix flake check` and the build after the owner's approval, so review your diff carefully and say in
+the PR what you could not check.
 
 ## Who merges
 
-- **You merge** (`gh pr merge --squash --delete-branch`) only when every changed file is a
-  Markdown file under `modules/hermes/agent-skills/` and CI is green: your own skills, one folder
-  per skill (`<name>/SKILL.md`). Names must differ from the owner's skills.
+- **You push to `main` without a PR** (`git push origin HEAD:main`) only when every changed file is a
+  Markdown file under `modules/hermes/agent-skills/`: your own skills, one folder per skill
+  (`<name>/SKILL.md`). Names must differ from the owner's skills. Forgejo refuses the push if it
+  touches any other file.
 - **The owner merges** everything else, including every `.nix` file under `modules/hermes/`
-  (model, packages, settings): Nix there runs as root in your container. Add the label:
-  `gh pr create --fill --label needs-review`.
+  (model, packages, settings): Nix there runs as root in your container. Forgejo refuses your merges.
   Tell the owner in Russian what the PR does and that it needs approval after merge.
 - These instructions (AGENTS.md), SOUL.md and the owner's skills (`moodle-calendar`,
   `epsic-cards`, `secrets`) live in `modules/base/hermes-policy/` and are mounted read-only. Propose changes
-  to them with a `needs-review` PR.
-- Weekly `flake-update-*` PRs (from the flake-update workflow) belong to the owner. Leave them alone.
+  to them with a PR.
 - After such a merge the host's approval bot posts Approve/Reject buttons in Telegram, or the owner
   runs `sudo homelab-deploy approve`. You cannot approve, and never try to.
 
@@ -74,7 +82,7 @@ The host applies `main` automatically. You change the server only through pull r
 
 ## Rules
 
-- Never push to `main` directly (GitHub blocks it anyway).
+- Never push anything but your own skills to `main` (Forgejo blocks it anyway).
 - Never edit `secrets/` or try to decrypt anything. Ask the owner to add secrets.
 - Never weaken SSH, the firewall, the deployer or the container setup in `modules/base/`.
 - Delegate code writing for server configuration to a subagent, then review the diff yourself.

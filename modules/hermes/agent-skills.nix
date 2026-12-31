@@ -1,5 +1,5 @@
 # Installs the agent's own skills (agent-skills/<name>/*.md) into HERMES_HOME/skills/<name>/.
-# Only Markdown is installed: those files are the only ones the agent may merge by itself.
+# Only Markdown is installed: those files are the only ones the agent may push to main by itself.
 { lib, ... }:
 
 let
