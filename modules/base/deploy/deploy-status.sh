@@ -17,6 +17,7 @@ status=$(read_file "$STATE_DIR/status.json")
 deployed=$(read_file "$STATE_DIR/deployed-rev")
 pending=$(read_file "$STATE_DIR/pending-rev")
 failed=$(read_file "$STATE_DIR/failed-rev")
+fetch_error=$(read_file "$STATE_DIR/fetch-error.json")
 
 commits='[]'
 files='[]'
@@ -41,9 +42,12 @@ jq -n \
   --argjson commits "$commits" \
   --argjson files "$files" \
   --arg compare "$compare" \
+  --argjson fetchError "${fetch_error:-null}" \
   '{
     state: ($status.state // "unknown"),
-    message: ($status.message // ""),
+    message: ((if $fetchError == null then ""
+      else "No updates since \($fetchError.since), GitHub access fails: \($fetchError.message)\n"
+      end) + ($status.message // "")),
     time: ($status.time // ""),
     deployed: $deployed,
     pending: $pending,

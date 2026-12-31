@@ -100,7 +100,7 @@ report_skill() { # path hash
   buttons=$(jq -nc --arg ok "sk:ok:$key:${2:0:8}" --arg rv "sk:rv:$key:${2:0:8}" \
     '{inline_keyboard: [[{text: "👍 Оставить", callback_data: $ok},
                          {text: "↩️ Откатить", callback_data: $rv}]]}')
-  if send "$APPROVAL_CHAT_ID" "$text" "$buttons"; then
+  if send "$APPROVAL_CHAT_ID" "$text" "$buttons" "$APPROVAL_THREAD_ID"; then
     printf '%s %s' "$2" "$1" >"$SKILL_STATE/reported/$key"
   fi
 }

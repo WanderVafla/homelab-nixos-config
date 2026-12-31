@@ -12,6 +12,10 @@ WATCH_FILE="$STATE_DIR/watch"
 REPORTED_FILE="$STATE_DIR/reported-status"
 PENDING_FILE="$DEPLOY_STATE_DIR/pending-rev"
 STATUS_FILE="$DEPLOY_STATE_DIR/status.json"
+FETCH_ERROR_FILE="$DEPLOY_STATE_DIR/fetch-error.json"
+FETCH_NOTIFIED_FILE="$STATE_DIR/notified-fetch-error"
+# Short outages are normal and stay silent.
+FETCH_ERROR_PATIENCE=900
 
 APPROVAL_CHAT_ID=${APPROVAL_CHAT_ID:-}
 APPROVAL_OWNER_ID=${APPROVAL_OWNER_ID:-}
@@ -30,12 +34,19 @@ api() { # method json
       --header 'Content-Type: application/json' --data-binary "$2"
 }
 
+# Fails if Telegram does not accept the message: it reports errors in the answer's body, not
+# through curl's exit code.
 send() { # chat text [reply_markup] [thread_id]
-  api sendMessage "$(jq -nc --arg chat "$1" --arg text "$2" --argjson markup "${3:-null}" \
+  local response
+  response=$(api sendMessage "$(jq -nc --arg chat "$1" --arg text "$2" --argjson markup "${3:-null}" \
     --argjson thread "${4:-null}" \
     '{chat_id: $chat, text: $text, disable_web_page_preview: true}
      + (if $markup == null then {} else {reply_markup: $markup} end)
-     + (if $thread == null then {} else {message_thread_id: $thread} end)')" >/dev/null
+     + (if $thread == null then {} else {message_thread_id: $thread} end)')") || return 1
+  if [[ $(jq -r .ok <<<"$response") != true ]]; then
+    log "sendMessage failed: $(jq -r '.description // "unknown error"' <<<"$response")"
+    return 1
+  fi
 }
 
 # Replace a message's text and drop its buttons.
@@ -78,7 +89,7 @@ report_status() {
   case $state in
     failed)
       send "$APPROVAL_CHAT_ID" "Деплой ${rev:0:7} не прошёл: $message
-Нужен новый коммит с исправлением или: sudo homelab-deploy retry" "$APPROVAL_THREAD_ID" || return 0
+Нужен новый коммит с исправлением или: sudo homelab-deploy retry" "" "$APPROVAL_THREAD_ID" || return 0
       rm -f "$WATCH_FILE"
       ;;
     deployed)
@@ -92,6 +103,26 @@ $message" "" "$APPROVAL_THREAD_ID" || return 0
     *) return 0 ;;        # still running: report when it finishes
   esac
   echo "$time" >"$REPORTED_FILE"
+}
+
+# Tell the owner when the deployer has had no access to GitHub for a while, and when it is back.
+report_fetch_error() {
+  local error since
+  error=$(read_file "$FETCH_ERROR_FILE")
+  if [[ -z $error ]]; then
+    if [[ -e $FETCH_NOTIFIED_FILE ]]; then
+      send "$APPROVAL_CHAT_ID" "Доступ к GitHub снова работает." "" "$APPROVAL_THREAD_ID" || return 0
+      rm -f "$FETCH_NOTIFIED_FILE"
+    fi
+    return 0
+  fi
+  if [[ -e $FETCH_NOTIFIED_FILE ]]; then return 0; fi
+  since=$(date -d "$(jq -r .since <<<"$error")" +%s)
+  if (($(date +%s) - since < FETCH_ERROR_PATIENCE)); then return 0; fi
+  if send "$APPROVAL_CHAT_ID" "Сервер не может получить изменения с GitHub. Он работает дальше, но не обновляется.
+$(jq -r .message <<<"$error")" "" "$APPROVAL_THREAD_ID"; then
+    touch "$FETCH_NOTIFIED_FILE"
+  fi
 }
 
 on_callback() { # callback_query json
@@ -190,6 +221,7 @@ main() {
     if configured; then
       notify_pending
       report_status
+      report_fetch_error
       scan_skills || log "skill watch failed"
     fi
     if ! updates=$(api getUpdates "$(jq -nc --argjson offset "${offset:-0}" \
