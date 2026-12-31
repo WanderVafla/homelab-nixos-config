@@ -37,7 +37,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(node_systemd_unit_state{state=\"active\", name=~\"(anki-sync-server|container@hermes|container@notes-graph|grafana|homelab-approval-bot|moodle-gateway|ntfy-sh|phone-hub-ringer|sshd|tailscaled)\\\\.service\"}, \"service\", \"$2\", \"name\", \"(container@)?(.*)\\\\.service\")",
+          "expr": "label_replace(node_systemd_unit_state{state=\"active\", name=~\"(anki-sync-server|container@hermes|container@notes-graph|forgejo|grafana|homelab-approval-bot|moodle-gateway|ntfy-sh|phone-hub-ringer|sshd|tailscaled)\\\\.service\"}, \"service\", \"$2\", \"name\", \"(container@)?(.*)\\\\.service\")",
           "legendFormat": "{{service}}",
           "instant": true,
           "range": false
