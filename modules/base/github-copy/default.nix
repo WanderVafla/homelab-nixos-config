@@ -1,5 +1,6 @@
-# Copies main to GitHub, as a backup outside the house. Only what the deployer accepted from Forgejo
-# is copied, and never with force, so nothing here can delete what GitHub already has.
+# Copies the configuration to GitHub, as a backup outside the house: main there is the commit that
+# runs on this server, not one that waits for approval or was rejected. It is never forced, so nothing
+# here can delete what GitHub already has.
 #
 # The key is made on this server and never leaves it. Its public half must be registered once as a
 # deploy key with write access: cat /var/lib/homelab-github-copy/key.pub
@@ -14,7 +15,7 @@ let
     text = ''
       TARGET="git@github.com:WanderVafla/homelab-nixos-config.git"
       REPO="/var/lib/homelab-deploy/repo"
-      SOURCE_REF="refs/remotes/forgejo/main" # SOURCE_REF in ../deploy/fetch.sh
+      DEPLOYED_FILE="/var/lib/homelab-deploy/deployed-rev"
       KEY_COMMENT="${config.networking.hostName} github-copy"
       ERROR_FILE="${config.homelab.githubCopyErrorFile}"
       PUSH_TIMEOUT=300
@@ -45,6 +46,8 @@ in
       wants = [ "network-online.target" ];
       after = [ "network-online.target" ];
       environment.HOME = stateDir;
+      # Many starts in a row must not leave a failed unit, which would roll back a deploy.
+      startLimitIntervalSec = 0;
       serviceConfig = {
         Type = "oneshot";
         ExecStart = lib.getExe github-copy;

@@ -8,8 +8,6 @@
 REPO="$STATE_DIR/repo"
 DEPLOYED_FILE="$STATE_DIR/deployed-rev"
 FETCH_ERROR_FILE="$STATE_DIR/fetch-error.json"
-# The newest accepted commit of the branch; the copy on GitHub is made from it.
-SOURCE_REF="refs/remotes/forgejo/$BRANCH"
 
 # Git has no overall time limit. Without one, a fetch that never ends would hold the deploy lock
 # forever.
@@ -43,8 +41,7 @@ fetch_branch() {
   bounded_git -C "$REPO" fetch --quiet --no-tags --upload-pack "$UPLOAD_PACK" "$REMOTE" \
     "refs/heads/$BRANCH" || return 1
   rev=$(git -C "$REPO" rev-parse FETCH_HEAD) || return 1
-  contains_deployed "$rev" || return 1
-  git -C "$REPO" update-ref "$SOURCE_REF" "$rev"
+  contains_deployed "$rev"
 }
 
 # Fetch the branch and print the newest commit hash.
@@ -56,5 +53,5 @@ sync_repo() {
     return 1
   fi
   rm -f "$FETCH_ERROR_FILE"
-  git -C "$REPO" rev-parse "$SOURCE_REF"
+  git -C "$REPO" rev-parse FETCH_HEAD
 }

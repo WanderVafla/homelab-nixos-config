@@ -60,7 +60,6 @@ if sync_repo; then fail "a missing repository was fetched"; fi
 expect_refused() { # what
   if sync_repo; then fail "$1 was accepted"; fi
   [[ $(message) == *"does not contain the running commit"* ]] || fail "$1: $(message)"
-  [[ $(git -C "$REPO" rev-parse "$SOURCE_REF") == "$newest" ]] || fail "$1 moved the accepted branch"
 }
 
 REMOTE="file://$work/origin"

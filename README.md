@@ -10,7 +10,7 @@ NixOS flake for `homelab-server`.
   skills), mounted read-only into the container.
 - `modules/services/monitoring/` — Prometheus and Grafana (port 3000, tailnet only). Dashboards are the
   JSON files in `dashboards/`; the Grafana UI cannot save changes to them.
-- `modules/base/github-copy/` — copies `main` to GitHub every 15 minutes, never with force.
+- `modules/base/github-copy/` — copies the deployed commit to `main` on GitHub every 15 minutes, never with force.
 - `modules/services/forgejo/` — git server with the owner's projects and this repository (tailnet only): web on
   port 3001, git over SSH on port 2222. The first push to a new repository creates it, private.
 - `modules/services/notes-graph/` — graph page of the owner's Obsidian notes, served on port 8080
@@ -25,15 +25,16 @@ NixOS flake for `homelab-server`.
 ## Deploying
 
 The source is `vladyslav/homelab-nixos-config` in Forgejo on the server; GitHub has only a copy of
-`main`, and nothing pushed there reaches the server. The owner pushes and merges to `main`; the agent
+the deployed commit, and nothing pushed there reaches the server. The owner pushes and merges to `main`; the agent
 may push only its own Markdown skills (`modules/services/forgejo/hermes-access.nix`).
 
 `homelab-deploy` on the server applies the newest `main` every 5 minutes, or at once when a file
 appears in `/var/lib/homelab-deploy-trigger/`. It checks invariants, runs `nix flake check`, activates
 with `test`, runs a health check, then promotes the new generation or rolls back.
 
-Any change waits for the owner (Telegram button or `sudo homelab-deploy approve`), except Markdown
-files under `modules/hermes/agent-skills/`: Nix in the container config runs as root there and could
+Any change waits for the owner (Telegram button or `sudo homelab-deploy approve`), except the
+agent's skills, `modules/hermes/agent-skills/<name>/<file>.md` with plain names
+(`modules/base/deploy/agent-files.sh`): Nix in the container config runs as root there and could
 read the secrets mounted into the container.
 
 A `main` without the running commit (older or rewritten) is refused and reported. To go back, revert
