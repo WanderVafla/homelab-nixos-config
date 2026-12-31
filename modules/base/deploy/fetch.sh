@@ -2,7 +2,8 @@
 # while Forgejo is down. A failure stops only the update: it is recorded in fetch-error.json, which
 # the approval bot and homelab-deploy-status show, and the server keeps running what it runs.
 #
-# Settings (REMOTE, UPLOAD_PACK, BRANCH, STATE_DIR, FETCH_TIMEOUT) are prepended by the Nix module.
+# Settings (REMOTE, UPLOAD_PACK, BRANCH, STATE_DIR, FETCH_TIMEOUT)
+# and outage.sh are prepended by the Nix module.
 
 REPO="$STATE_DIR/repo"
 DEPLOYED_FILE="$STATE_DIR/deployed-rev"
@@ -46,22 +47,11 @@ fetch_branch() {
   git -C "$REPO" update-ref "$SOURCE_REF" "$rev"
 }
 
-# "since" stays the time of the first failure in a row.
-record_fetch_error() { # message
-  local since
-  since=$(jq -r .since "$FETCH_ERROR_FILE" 2>/dev/null) || since=$(date -Is)
-  jq -n --arg since "$since" --arg message "$1" '{since: $since, message: $message}' \
-    >"$FETCH_ERROR_FILE.tmp"
-  chmod 0644 "$FETCH_ERROR_FILE.tmp"
-  mv "$FETCH_ERROR_FILE.tmp" "$FETCH_ERROR_FILE"
-}
-
 # Fetch the branch and print the newest commit hash.
 sync_repo() {
   local output
   if ! output=$(fetch_branch 2>&1); then
-    output=$(head -c 500 <<<"$output")
-    record_fetch_error "$output"
+    record_outage "$FETCH_ERROR_FILE" "$output"
     echo "[homelab-deploy] cannot fetch from Forgejo: $output" >&2
     return 1
   fi

@@ -1,6 +1,6 @@
 # Failed fetches are recorded, end in time and are forgotten after the next success. A branch that
 # does not contain the running commit is refused.
-# Usage: fetch.sh <deploy/fetch.sh> <silent_server.py>
+# Usage: fetch.sh <deploy/outage.sh> <deploy/fetch.sh> <silent_server.py>
 set -euo pipefail
 
 work=$(mktemp -d)
@@ -16,6 +16,8 @@ FETCH_TIMEOUT=2
 mkdir "$STATE_DIR"
 # shellcheck source=/dev/null
 source "$1"
+# shellcheck source=/dev/null
+source "$2"
 
 fail() { echo "FAILED: $*" >&2; exit 1; }
 message() { jq -r .message "$FETCH_ERROR_FILE"; }
@@ -23,7 +25,7 @@ message() { jq -r .message "$FETCH_ERROR_FILE"; }
 git init --quiet "$work/origin"
 git -C "$work/origin" commit --quiet --allow-empty -m first
 
-python3 "$2" "$work/port" &
+python3 "$3" "$work/port" &
 server=$!
 trap 'kill "$server"' EXIT
 until [[ -s $work/port ]]; do sleep 0.1; done

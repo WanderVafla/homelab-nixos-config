@@ -2,7 +2,7 @@
 # -> promote to boot default, or roll back to the previous system.
 #
 # Settings (WEB_URL, HOST, ADMIN_USER, STATE_DIR, HEALTH_TIMEOUT, HEALTH_UNITS)
-# and fetch.sh are prepended by the Nix module.
+# outage.sh and fetch.sh are prepended by the Nix module.
 
 STATUS_FILE="$STATE_DIR/status.json"
 FAILED_FILE="$STATE_DIR/failed-rev"
