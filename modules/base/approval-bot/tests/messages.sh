@@ -1,5 +1,5 @@
 # Messages reach the owner's topic: a failed deploy, also when Telegram refuses the first attempts,
-# and a long loss of access to GitHub, once when it is noticed and once when it is over.
+# and a long time without updates from Forgejo, once when it is noticed and once when it is over.
 # Usage: messages.sh <skill-watch.sh> <approval-bot.sh>, with the fake curl first in PATH.
 set -euo pipefail
 
@@ -14,6 +14,8 @@ echo '{"state": "failed", "rev": "1234567890", "message": "build failed", "time"
   cat <<SETTINGS
 STATE_DIR="$work/state"
 DEPLOY_STATE_DIR="$work/deploy"
+ACCESS_ERROR_FILE="$work/access.json"
+GITHUB_COPY_ERROR_FILE="$work/github-copy.json"
 SKILLS_DIR="$work/no-skills"
 BUNDLED_SKILLS="$work/no-skills"
 PROTECTED_SKILLS=""
@@ -63,3 +65,17 @@ rm "$work/deploy/fetch-error.json"
 sleep 2
 jq -es 'length == 3 and all(.message_thread_id == 90) and (.[1].text | contains("HTTP 401"))
   and (.[2].text | contains("снова"))' "$FAKE_DIR/sent"
+
+# The copy on GitHub: an outage of half an hour stays silent, a longer one is reported.
+echo "{\"since\": \"$(date -Is -d '30 minutes ago')\", \"message\": \"refused\"}" >"$work/github-copy.json"
+sleep 1
+[[ ! -e $work/state/notified-github-copy-error ]]
+echo "{\"since\": \"$(date -Is -d '2 hours ago')\", \"message\": \"refused\"}" >"$work/github-copy.json"
+wait_for "$work/state/notified-github-copy-error"
+jq -es 'length == 4 and .[3].message_thread_id == 90 and (.[3].text | contains("GitHub") and contains("refused"))' \
+  "$FAKE_DIR/sent"
+
+# Rights in Forgejo that were not applied are reported at once.
+echo "{\"since\": \"$(date -Is)\", \"message\": \"main may be UNPROTECTED\"}" >"$work/access.json"
+wait_for "$work/state/notified-access-error"
+jq -es 'length == 5 and (.[4].text | contains("UNPROTECTED"))' "$FAKE_DIR/sent"

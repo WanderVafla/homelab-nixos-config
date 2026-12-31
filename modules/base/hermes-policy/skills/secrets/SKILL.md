@@ -38,7 +38,7 @@ are setting up. You never see the value, and you must not try to.
    3. Declare `age.secrets.<name>` in the module that uses it, with the narrowest `owner` and
       `mode` (`0400`). Prefer a host service (like `modules/base/study/moodle-gateway.nix`) over
       mounting the secret into your container.
-4. Open the PR with `--label needs-review`. Tell the owner in Russian where the secret goes: to
+4. Open the PR. Tell the owner in Russian where the secret goes: to
    a host service, or into your container (and why that is needed).
 5. Never put the value, or anything derived from it, into the PR, a log, a commit message or
    your memory. The file name and purpose are fine.

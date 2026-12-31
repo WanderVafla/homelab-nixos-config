@@ -1,13 +1,13 @@
 # Hermes agent settings, evaluated inside the hermes container. Protected like the rest of the
-# repository: Nix here runs as root in the container. The agent may merge by itself only Markdown
-# in ./agent-skills; its instructions (AGENTS.md, SOUL.md, the owner's skills) are mounted
+# repository: Nix here runs as root in the container. The agent may push to main by itself only
+# Markdown in ./agent-skills; its instructions (AGENTS.md, SOUL.md, the owner's skills) are mounted
 # read-only by the host from modules/base/hermes-policy.
 { config, inputs, pkgs, ... }:
 
 {
   imports = [
     inputs.hermes-agent.nixosModules.default
-    ./git.nix
+    ./repository
     ./agent-skills.nix
     ./api-server.nix
     ./secret-request
@@ -55,10 +55,9 @@
         user_profile_enabled = true;
       };
 
-      # Terminal commands get no secrets except the repository token and the study calendar id.
-      # Hermes never forwards GH_TOKEN or GITHUB_TOKEN (its own credentials), so the token uses
-      # a custom name.
-      terminal.env_passthrough = [ "HOMELAB_REPO_TOKEN" "GOOGLE_CALENDAR_ID" ];
+      # Terminal commands get nothing from the secrets except the study calendar id. The token for
+      # the homelab repository is a file (./repository).
+      terminal.env_passthrough = [ "GOOGLE_CALENDAR_ID" ];
     };
 
     # AGENTS.md is mounted here by the host (modules/base/hermes-policy).
@@ -66,7 +65,6 @@
 
     # CLI tools for data processing, parsing and search.
     extraPackages = with pkgs; [
-      config.homelab.gh
       bat
       fd
       fzf

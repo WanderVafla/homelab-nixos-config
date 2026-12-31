@@ -2,6 +2,6 @@
 { git, jq, python3, runCommand }:
 
 runCommand "deploy-fetch-test" { nativeBuildInputs = [ git jq python3 ]; } ''
-  bash ${./fetch.sh} ${../fetch.sh} ${./silent_server.py}
+  bash ${./fetch.sh} ${../outage.sh} ${../fetch.sh} ${./silent_server.py}
   touch $out
 ''

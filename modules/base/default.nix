@@ -12,6 +12,7 @@
     ./machined.nix
     ./watchdog.nix
     ./deploy
+    ./github-copy
     ./approval-bot
     ./hermes-container.nix
     ./hermes-policy

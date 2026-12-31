@@ -1,10 +1,12 @@
 # Telegram approval bot: posts every commit that waits for approval with Approve/Reject buttons,
-# approves it when the owner presses Approve, and reports approved deploys and every failed one.
+# approves it when the owner presses Approve, reports approved deploys and every failed one, and
+# tells when updates or the copy on GitHub have not worked for a while.
 # It also runs the skill watcher (skill-watch.sh, prepended by the Nix module).
 #
-# Settings (STATE_DIR, DEPLOY_STATE_DIR) are prepended by the Nix module. The environment file
-# provides APPROVAL_BOT_TOKEN, APPROVAL_CHAT_ID and APPROVAL_OWNER_ID. Without the two IDs the
-# bot runs in setup mode and only answers /chatid.
+# Settings (STATE_DIR, DEPLOY_STATE_DIR, ACCESS_ERROR_FILE, GITHUB_COPY_ERROR_FILE) are prepended by
+# the Nix module.
+# The environment file provides APPROVAL_BOT_TOKEN, APPROVAL_CHAT_ID and APPROVAL_OWNER_ID. Without
+# the two IDs the bot runs in setup mode and only answers /chatid.
 
 OFFSET_FILE="$STATE_DIR/offset"
 NOTIFIED_FILE="$STATE_DIR/notified-rev"
@@ -12,10 +14,6 @@ WATCH_FILE="$STATE_DIR/watch"
 REPORTED_FILE="$STATE_DIR/reported-status"
 PENDING_FILE="$DEPLOY_STATE_DIR/pending-rev"
 STATUS_FILE="$DEPLOY_STATE_DIR/status.json"
-FETCH_ERROR_FILE="$DEPLOY_STATE_DIR/fetch-error.json"
-FETCH_NOTIFIED_FILE="$STATE_DIR/notified-fetch-error"
-# Short outages are normal and stay silent.
-FETCH_ERROR_PATIENCE=900
 
 APPROVAL_CHAT_ID=${APPROVAL_CHAT_ID:-}
 APPROVAL_OWNER_ID=${APPROVAL_OWNER_ID:-}
@@ -105,24 +103,37 @@ $message" "" "$APPROVAL_THREAD_ID" || return 0
   echo "$time" >"$REPORTED_FILE"
 }
 
-# Tell the owner when the deployer has had no access to GitHub for a while, and when it is back.
-report_fetch_error() {
-  local error since
-  error=$(read_file "$FETCH_ERROR_FILE")
+# Tell the owner once when something has not worked for a while, and once when it works again.
+report_outage() { # name error_file patience_seconds broken_text working_text
+  local error since notified="$STATE_DIR/notified-$1"
+  error=$(read_file "$2")
   if [[ -z $error ]]; then
-    if [[ -e $FETCH_NOTIFIED_FILE ]]; then
-      send "$APPROVAL_CHAT_ID" "Доступ к GitHub снова работает." "" "$APPROVAL_THREAD_ID" || return 0
-      rm -f "$FETCH_NOTIFIED_FILE"
+    if [[ -e $notified ]]; then
+      send "$APPROVAL_CHAT_ID" "$5" "" "$APPROVAL_THREAD_ID" || return 0
+      rm -f "$notified"
     fi
     return 0
   fi
-  if [[ -e $FETCH_NOTIFIED_FILE ]]; then return 0; fi
+  if [[ -e $notified ]]; then return 0; fi
   since=$(date -d "$(jq -r .since <<<"$error")" +%s)
-  if (($(date +%s) - since < FETCH_ERROR_PATIENCE)); then return 0; fi
-  if send "$APPROVAL_CHAT_ID" "Сервер не может получить изменения с GitHub. Он работает дальше, но не обновляется.
+  if (($(date +%s) - since < $3)); then return 0; fi
+  if send "$APPROVAL_CHAT_ID" "$4
 $(jq -r .message <<<"$error")" "" "$APPROVAL_THREAD_ID"; then
-    touch "$FETCH_NOTIFIED_FILE"
+    touch "$notified"
   fi
+}
+
+# Short outages are normal and stay silent, but not a missing protection of main.
+report_outages() {
+  report_outage fetch-error "$DEPLOY_STATE_DIR/fetch-error.json" 900 \
+    "Сервер не может получить изменения из Forgejo. Он работает дальше, но не обновляется." \
+    "Сервер снова получает изменения из Forgejo."
+  report_outage access-error "$ACCESS_ERROR_FILE" 0 \
+    "Права Hermes в Forgejo не применены, проверь защиту main." \
+    "Права Hermes в Forgejo снова применены, main защищён."
+  report_outage github-copy-error "$GITHUB_COPY_ERROR_FILE" 3600 \
+    "Копия конфига на GitHub не обновляется. На сервер это не влияет." \
+    "Копия конфига на GitHub снова обновляется."
 }
 
 on_callback() { # callback_query json
@@ -221,7 +232,7 @@ main() {
     if configured; then
       notify_pending
       report_status
-      report_fetch_error
+      report_outages
       scan_skills || log "skill watch failed"
     fi
     if ! updates=$(api getUpdates "$(jq -nc --argjson offset "${offset:-0}" \

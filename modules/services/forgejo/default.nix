@@ -1,4 +1,5 @@
-# Forgejo: git server with a copy of the owner's projects, some of which live only here.
+# Forgejo: git server with the owner's projects, some of which live only here, and the source of this
+# server's configuration (../../base/deploy).
 #
 # The laptop pushes over SSH (port 2222, Forgejo's own SSH server, separate from the host's sshd).
 # A repository is created, private, by the first push to it. Web interface: port 3001.
@@ -11,7 +12,7 @@ let
   sshPort = 2222;
 in
 {
-  imports = [ ./owner-account.nix ];
+  imports = [ ./owner-account.nix ./hermes-access.nix ./update-copy.nix ];
 
   services.forgejo = {
     enable = true;

@@ -16,15 +16,19 @@
       pkgs = nixpkgs.legacyPackages.${system};
     in
     {
-      # Tests that need no server and no network; CI runs them with `nix flake check`.
+      # Tests that need no server and no network; homelab-deploy runs them with `nix flake check`.
       checks.${system} = {
         approval-bot = pkgs.callPackage ./modules/base/approval-bot/tests { };
+        agent-files = pkgs.callPackage ./modules/base/deploy/tests/agent-files.nix { };
         deploy-fetch = pkgs.callPackage ./modules/base/deploy/tests { };
       };
 
-      # Tests in a virtual machine: too slow for CI, run them on the laptop.
-      packages.${system}.deploy-trigger-test =
-        pkgs.callPackage ./modules/base/deploy/tests/trigger.nix { };
+      # Tests in a virtual machine: too slow for a deploy, run them on the laptop with `nix build`.
+      # In legacyPackages, because `nix flake check` evaluates everything in packages.
+      legacyPackages.${system} = {
+        deploy-trigger-test = pkgs.callPackage ./modules/base/deploy/tests/trigger.nix { };
+        forgejo-source-test = pkgs.callPackage ./modules/services/forgejo/tests/source.nix { };
+      };
 
       nixosConfigurations.homelab-server = nixpkgs.lib.nixosSystem {
         inherit system;

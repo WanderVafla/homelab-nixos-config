@@ -1,5 +1,5 @@
 # Pull deployer: every 5 minutes applies the newest commit of main with health checks and rollback.
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, ... }@args:
 
 let
   stateDir = "/var/lib/homelab-deploy";
@@ -22,7 +22,9 @@ let
       util-linux
     ];
     text = ''
-      REMOTE="https://github.com/WanderVafla/homelab-nixos-config.git"
+      REMOTE="file://${config.homelab.repository.path}"
+      UPLOAD_PACK="${import ./upload-pack.nix args}"
+      WEB_URL="${config.homelab.repository.webUrl}"
       BRANCH="main"
       HOST="homelab-server"
       ADMIN_USER="WanderVafla"
@@ -30,11 +32,16 @@ let
       FETCH_TIMEOUT=300
       HEALTH_TIMEOUT=120
       HEALTH_UNITS="${lib.concatStringsSep " " healthUnits}"
-    '' + builtins.readFile ./fetch.sh + builtins.readFile ./homelab-deploy.sh;
+    '' + lib.concatMapStrings builtins.readFile [
+      ./agent-files.sh
+      ./outage.sh
+      ./fetch.sh
+      ./homelab-deploy.sh
+    ];
   };
 in
 {
-  imports = [ ./status.nix ];
+  imports = [ ./repository.nix ./status.nix ];
 
   options.homelab.deploy.package = lib.mkOption {
     type = lib.types.package;
@@ -51,6 +58,7 @@ in
 
     systemd.services.homelab-deploy = {
       description = "Pull and apply homelab-nixos-config with rollback";
+      # The build downloads from the binary cache.
       wants = [ "network-online.target" ];
       after = [ "network-online.target" ];
       # Many triggers in a row must not make systemd refuse the next start, for example an approval.
