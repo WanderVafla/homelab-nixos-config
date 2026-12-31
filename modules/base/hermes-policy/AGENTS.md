@@ -32,8 +32,8 @@ the PR what you could not check.
 
 - **You push to `main` without a PR** (`git push origin HEAD:main`) only when every changed file is a
   Markdown file under `modules/hermes/agent-skills/`: your own skills, one folder per skill
-  (`<name>/SKILL.md`). Names must differ from the owner's skills. Forgejo refuses the push if it
-  touches any other file.
+  (`<name>/SKILL.md`). Names must differ from the owner's skills and use only letters, digits and
+  `.` `_` `-`. Forgejo refuses the push if it touches any other file.
 - **The owner merges** everything else, including every `.nix` file under `modules/hermes/`
   (model, packages, settings): Nix there runs as root in your container. Forgejo refuses your merges.
   Tell the owner in Russian what the PR does and that it needs approval after merge.

@@ -1,8 +1,8 @@
 # Pull-based NixOS deployer: fetch -> approval gate -> invariants -> flake check -> build -> test ->
 # health check -> promote to boot default, or roll back to the previous system.
 #
-# Settings (WEB_URL, HOST, ADMIN_USER, STATE_DIR, HEALTH_TIMEOUT, HEALTH_UNITS), outage.sh and
-# fetch.sh are prepended by the Nix module.
+# Settings (WEB_URL, HOST, ADMIN_USER, STATE_DIR, HEALTH_TIMEOUT, HEALTH_UNITS), agent-files.sh,
+# outage.sh and fetch.sh are prepended by the Nix module.
 
 STATUS_FILE="$STATE_DIR/status.json"
 FAILED_FILE="$STATE_DIR/failed-rev"
@@ -10,11 +10,6 @@ PENDING_FILE="$STATE_DIR/pending-rev"
 APPROVED_FILE="$STATE_DIR/approved-protected-hash"
 PROFILE=/nix/var/nix/profiles/system
 EMPTY_TREE=4b825dc642cb6eb9a060e54bf8d69288fbee4904
-
-# Everything in the repository needs the owner's approval, except Markdown files under this
-# directory: the agent's own skills. Text cannot run code; any Nix file, even one inside the
-# container config, can run code as root in the container and read the secrets mounted there.
-AGENT_SKILLS_DIR=modules/hermes/agent-skills
 
 log() { echo "[homelab-deploy] $*" >&2; }
 
@@ -38,29 +33,6 @@ require_root() {
     echo "homelab-deploy must run as root (use sudo)" >&2
     exit 1
   fi
-}
-
-# Git pathspecs that select every protected file.
-protected_pathspec() {
-  printf '%s\n' . ":(exclude,glob)$AGENT_SKILLS_DIR/**/*.md"
-}
-
-# True if a repository path is one the agent may change: a Markdown file in its skills directory.
-is_agent_path() { # path
-  [[ $1 == "$AGENT_SKILLS_DIR"/*.md ]]
-}
-
-# Hash of all protected files at a commit. Fails loudly if the commit cannot be listed.
-protected_hash() { # rev
-  local listing mode type object path
-  listing=$(git -C "$REPO" ls-tree -r --full-tree "$1") || return 1
-  [[ -n $listing ]] || return 1
-  while IFS=$'\t' read -r meta path; do
-    read -r mode type object <<<"$meta"
-    if ! is_agent_path "$path"; then
-      printf '%s %s %s\t%s\n' "$mode" "$type" "$object" "$path"
-    fi
-  done <<<"$listing" | sha256sum | cut -d' ' -f1
 }
 
 # Evaluate safety invariants of the new configuration; print the names of violated ones.
@@ -203,12 +175,15 @@ approve_rev() { # rev
 cmd_summary() {
   require_root
   local rev base
-  local -a spec
-  mapfile -t spec < <(protected_pathspec)
+  local -a paths
   rev=$(pending_rev)
   base=$(read_file "$DEPLOYED_FILE")
-  echo "Commit ${rev:0:7} changes protected files (everything except Markdown in $AGENT_SKILLS_DIR):"
-  git -C "$REPO" --no-pager diff --stat=72 "${base:-$EMPTY_TREE}" "$rev" -- "${spec[@]}"
+  echo "Commit ${rev:0:7} changes protected files (everything except the Markdown skills in $AGENT_SKILLS_DIR):"
+  mapfile -d '' paths < <(protected_changes "${base:-$EMPTY_TREE}" "$rev")
+  if ((${#paths[@]})); then
+    git -C "$REPO" --no-pager --literal-pathspecs diff --no-renames --stat=72 \
+      "${base:-$EMPTY_TREE}" "$rev" -- "${paths[@]}"
+  fi
   if [[ -n $base ]]; then
     echo "$WEB_URL/compare/$base...$rev"
   fi
@@ -233,7 +208,7 @@ cmd_approve() { # [rev]
     return
   fi
   cmd_summary
-  echo "Full diff: sudo git -C $REPO diff ${base:-$EMPTY_TREE} $rev -- . ':(exclude,glob)$AGENT_SKILLS_DIR/**/*.md'"
+  echo "Full diff: sudo git -C $REPO diff ${base:-$EMPTY_TREE} $rev"
   read -r -p "Approve and deploy ${rev:0:7}? [y/N] " answer
   if [[ $answer != y && $answer != Y ]]; then
     echo "Not approved."

@@ -32,7 +32,12 @@ let
       FETCH_TIMEOUT=300
       HEALTH_TIMEOUT=120
       HEALTH_UNITS="${lib.concatStringsSep " " healthUnits}"
-    '' + builtins.readFile ./outage.sh + builtins.readFile ./fetch.sh + builtins.readFile ./homelab-deploy.sh;
+    '' + lib.concatMapStrings builtins.readFile [
+      ./agent-files.sh
+      ./outage.sh
+      ./fetch.sh
+      ./homelab-deploy.sh
+    ];
   };
 in
 {

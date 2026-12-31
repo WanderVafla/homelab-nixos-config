@@ -7,11 +7,10 @@ let
     name = "homelab-deploy-status";
     runtimeInputs = with pkgs; [ coreutils git jq ];
     text = ''
-      # Same values as homelab-deploy in ./default.nix and ./homelab-deploy.sh.
+      # Same values as homelab-deploy in ./default.nix.
       STATE_DIR="/var/lib/homelab-deploy"
       WEB_URL="${config.homelab.repository.webUrl}"
-      AGENT_SKILLS_DIR=modules/hermes/agent-skills
-    '' + builtins.readFile ./deploy-status.sh;
+    '' + builtins.readFile ./agent-files.sh + builtins.readFile ./deploy-status.sh;
   };
 in
 {
