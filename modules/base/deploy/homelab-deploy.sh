@@ -1,8 +1,8 @@
-# Pull-based NixOS deployer: fetch -> approval gate -> invariants -> flake check -> build -> test -> health check
-# -> promote to boot default, or roll back to the previous system.
+# Pull-based NixOS deployer: fetch -> approval gate -> invariants -> flake check -> build -> test ->
+# health check -> promote to boot default, or roll back to the previous system.
 #
-# Settings (WEB_URL, HOST, ADMIN_USER, STATE_DIR, HEALTH_TIMEOUT, HEALTH_UNITS)
-# outage.sh and fetch.sh are prepended by the Nix module.
+# Settings (WEB_URL, HOST, ADMIN_USER, STATE_DIR, HEALTH_TIMEOUT, HEALTH_UNITS), outage.sh and
+# fetch.sh are prepended by the Nix module.
 
 STATUS_FILE="$STATE_DIR/status.json"
 FAILED_FILE="$STATE_DIR/failed-rev"
