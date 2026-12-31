@@ -23,6 +23,7 @@ let
     text = ''
       STATE_DIR="${stateDir}"
       DEPLOY_STATE_DIR="/var/lib/homelab-deploy"
+      ACCESS_ERROR_FILE="${config.homelab.hermesAccessErrorFile}"
       GITHUB_COPY_ERROR_FILE="${config.homelab.githubCopyErrorFile}"
       # The agent's skills as seen from the host (the container's root is nixos-containers/hermes).
       SKILLS_DIR="/var/lib/nixos-containers/hermes/var/lib/hermes/.hermes/skills"

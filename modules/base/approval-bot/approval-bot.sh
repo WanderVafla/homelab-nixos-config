@@ -3,7 +3,8 @@
 # tells when updates or the copy on GitHub have not worked for a while.
 # It also runs the skill watcher (skill-watch.sh, prepended by the Nix module).
 #
-# Settings (STATE_DIR, DEPLOY_STATE_DIR, GITHUB_COPY_ERROR_FILE) are prepended by the Nix module.
+# Settings (STATE_DIR, DEPLOY_STATE_DIR, ACCESS_ERROR_FILE, GITHUB_COPY_ERROR_FILE) are prepended by
+# the Nix module.
 # The environment file provides APPROVAL_BOT_TOKEN, APPROVAL_CHAT_ID and APPROVAL_OWNER_ID. Without
 # the two IDs the bot runs in setup mode and only answers /chatid.
 
@@ -122,11 +123,14 @@ $(jq -r .message <<<"$error")" "" "$APPROVAL_THREAD_ID"; then
   fi
 }
 
-# Short outages are normal and stay silent.
+# Short outages are normal and stay silent, but not a missing protection of main.
 report_outages() {
   report_outage fetch-error "$DEPLOY_STATE_DIR/fetch-error.json" 900 \
     "Сервер не может получить изменения из Forgejo. Он работает дальше, но не обновляется." \
     "Сервер снова получает изменения из Forgejo."
+  report_outage access-error "$ACCESS_ERROR_FILE" 0 \
+    "Права Hermes в Forgejo не применены, проверь защиту main." \
+    "Права Hermes в Forgejo снова применены, main защищён."
   report_outage github-copy-error "$GITHUB_COPY_ERROR_FILE" 3600 \
     "Копия конфига на GitHub не обновляется. На сервер это не влияет." \
     "Копия конфига на GitHub снова обновляется."

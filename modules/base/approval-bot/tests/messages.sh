@@ -14,6 +14,7 @@ echo '{"state": "failed", "rev": "1234567890", "message": "build failed", "time"
   cat <<SETTINGS
 STATE_DIR="$work/state"
 DEPLOY_STATE_DIR="$work/deploy"
+ACCESS_ERROR_FILE="$work/access.json"
 GITHUB_COPY_ERROR_FILE="$work/github-copy.json"
 SKILLS_DIR="$work/no-skills"
 BUNDLED_SKILLS="$work/no-skills"
@@ -73,3 +74,8 @@ echo "{\"since\": \"$(date -Is -d '2 hours ago')\", \"message\": \"refused\"}" >
 wait_for "$work/state/notified-github-copy-error"
 jq -es 'length == 4 and .[3].message_thread_id == 90 and (.[3].text | contains("GitHub") and contains("refused"))' \
   "$FAKE_DIR/sent"
+
+# Rights in Forgejo that were not applied are reported at once.
+echo "{\"since\": \"$(date -Is)\", \"message\": \"main may be UNPROTECTED\"}" >"$work/access.json"
+wait_for "$work/state/notified-access-error"
+jq -es 'length == 5 and (.[4].text | contains("UNPROTECTED"))' "$FAKE_DIR/sent"

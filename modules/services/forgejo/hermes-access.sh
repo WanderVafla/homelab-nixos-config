@@ -6,6 +6,11 @@
 OWNER_TOKEN_FILE="$STATE_DIRECTORY/token"
 repo_path="/repos/$OWNER/$REPOSITORY"
 
+main_is_protected=
+trap 'if [[ $? != 0 && -z $main_is_protected ]]; then
+  echo "main in Forgejo may be UNPROTECTED: Hermes could push anything to it"
+fi' EXIT
+
 # Print the HTTP status. The token goes through a file descriptor, never through the arguments.
 status_of() { # token_file method path [json]
   local body=()
@@ -47,9 +52,15 @@ case $(status_of "$OWNER_TOKEN_FILE" GET "$repo_path") in
     ;;
 esac
 
-# main is protected first, so the agent never has access to an unprotected one.
-protection=$(jq --null-input --arg owner "$OWNER" --arg files "$AGENT_FILES" '{
-  rule_name: "main",
+# main is protected first, so a new agent account never has access to an unprotected one.
+#
+# The rule is a pattern that matches only "main". Anyone who can write may rename a branch, and
+# Forgejo renames a rule with the exact name along with it, which leaves the next main unprotected.
+# A branch that a pattern protects cannot be renamed.
+RULE='mai[n]'
+rules="$repo_path/branch_protections"
+protection=$(jq --null-input --arg rule "$RULE" --arg owner "$OWNER" --arg files "$AGENT_FILES" '{
+  rule_name: $rule,
   apply_to_admins: true,
   enable_push: true,
   enable_push_whitelist: true,
@@ -59,11 +70,25 @@ protection=$(jq --null-input --arg owner "$OWNER" --arg files "$AGENT_FILES" '{
   merge_whitelist_usernames: [$owner],
   unprotected_file_patterns: $files
 }')
-if [[ $(status_of "$OWNER_TOKEN_FILE" GET "$repo_path/branch_protections/main") == 404 ]]; then
-  as_owner POST "$repo_path/branch_protections" "$protection"
+if [[ $(status_of "$OWNER_TOKEN_FILE" GET "$rules/mai%5Bn%5D") == 404 ]]; then
+  as_owner POST "$rules" "$protection"
 else
-  as_owner PATCH "$repo_path/branch_protections/main" "$protection"
+  as_owner PATCH "$rules/mai%5Bn%5D" "$protection"
 fi
+# An exact rule would win over the pattern. It goes only now, so main is protected all the time.
+if [[ $(status_of "$OWNER_TOKEN_FILE" GET "$rules/main") != 404 ]]; then
+  as_owner DELETE "$rules/main"
+fi
+
+# Ask Forgejo which rule is in force: another pattern could win too, and main could be missing.
+in_force=$(curl --silent --show-error --fail \
+  --config <(printf 'header = "Authorization: token %s"\n' "$(<"$OWNER_TOKEN_FILE")") \
+  "$API$repo_path/branches/main" | jq --raw-output .effective_branch_protection_name)
+if [[ $in_force != "$RULE" ]]; then
+  echo "the rule in force for main is \"$in_force\" instead of \"$RULE\"" >&2
+  exit 1
+fi
+main_is_protected=1
 
 # Restricted: the account sees only what it is given explicitly.
 if ! forgejo admin user list | awk -v name="$AGENT" '$2 == name { found = 1 } END { exit !found }'; then
