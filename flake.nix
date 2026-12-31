@@ -23,8 +23,10 @@
       };
 
       # Tests in a virtual machine: too slow for a deploy, run them on the laptop.
-      packages.${system}.deploy-trigger-test =
-        pkgs.callPackage ./modules/base/deploy/tests/trigger.nix { };
+      packages.${system} = {
+        deploy-trigger-test = pkgs.callPackage ./modules/base/deploy/tests/trigger.nix { };
+        forgejo-source-test = pkgs.callPackage ./modules/services/forgejo/tests/source.nix { };
+      };
 
       nixosConfigurations.homelab-server = nixpkgs.lib.nixosSystem {
         inherit system;
