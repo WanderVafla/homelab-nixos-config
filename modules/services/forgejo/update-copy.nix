@@ -13,8 +13,8 @@ let
       VERSION="${forgejo.package.version}"
       DATABASE="${forgejo.database.path}"
       COPY_DIR="${forgejo.stateDir}/update-copy"
-      # A deploy decides within minutes. Later the copy would undo real work, so a manual return to
-      # the old version then fails, and the copy has to be put back by hand.
+      # A deploy decides within minutes. Later the copy would undo real work, so Forgejo then does not
+      # start until the owner has chosen a database.
       ROLLBACK_MINUTES=30
     '' + builtins.readFile ./update-copy.sh;
   };
