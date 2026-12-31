@@ -105,13 +105,13 @@ $message" "" "$APPROVAL_THREAD_ID" || return 0
   echo "$time" >"$REPORTED_FILE"
 }
 
-# Tell the owner when the deployer has had no access to GitHub for a while, and when it is back.
+# Tell the owner when the deployer has had no new main from Forgejo for a while, and when it is back.
 report_fetch_error() {
   local error since
   error=$(read_file "$FETCH_ERROR_FILE")
   if [[ -z $error ]]; then
     if [[ -e $FETCH_NOTIFIED_FILE ]]; then
-      send "$APPROVAL_CHAT_ID" "Доступ к GitHub снова работает." "" "$APPROVAL_THREAD_ID" || return 0
+      send "$APPROVAL_CHAT_ID" "Сервер снова получает изменения из Forgejo." "" "$APPROVAL_THREAD_ID" || return 0
       rm -f "$FETCH_NOTIFIED_FILE"
     fi
     return 0
@@ -119,7 +119,7 @@ report_fetch_error() {
   if [[ -e $FETCH_NOTIFIED_FILE ]]; then return 0; fi
   since=$(date -d "$(jq -r .since <<<"$error")" +%s)
   if (($(date +%s) - since < FETCH_ERROR_PATIENCE)); then return 0; fi
-  if send "$APPROVAL_CHAT_ID" "Сервер не может получить изменения с GitHub. Он работает дальше, но не обновляется.
+  if send "$APPROVAL_CHAT_ID" "Сервер не может получить изменения из Forgejo. Он работает дальше, но не обновляется.
 $(jq -r .message <<<"$error")" "" "$APPROVAL_THREAD_ID"; then
     touch "$FETCH_NOTIFIED_FILE"
   fi

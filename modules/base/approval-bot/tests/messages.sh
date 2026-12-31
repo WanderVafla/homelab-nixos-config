@@ -1,5 +1,5 @@
 # Messages reach the owner's topic: a failed deploy, also when Telegram refuses the first attempts,
-# and a long loss of access to GitHub, once when it is noticed and once when it is over.
+# and a long time without updates from Forgejo, once when it is noticed and once when it is over.
 # Usage: messages.sh <skill-watch.sh> <approval-bot.sh>, with the fake curl first in PATH.
 set -euo pipefail
 

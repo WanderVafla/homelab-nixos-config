@@ -1,11 +1,10 @@
 # Pull-based NixOS deployer: fetch -> approval gate -> build -> invariants -> test -> health check
 # -> promote to boot default, or roll back to the previous system.
 #
-# Settings (REMOTE, BRANCH, HOST, ADMIN_USER, STATE_DIR, HEALTH_TIMEOUT, HEALTH_UNITS)
+# Settings (WEB_URL, HOST, ADMIN_USER, STATE_DIR, HEALTH_TIMEOUT, HEALTH_UNITS)
 # and fetch.sh are prepended by the Nix module.
 
 STATUS_FILE="$STATE_DIR/status.json"
-DEPLOYED_FILE="$STATE_DIR/deployed-rev"
 FAILED_FILE="$STATE_DIR/failed-rev"
 PENDING_FILE="$STATE_DIR/pending-rev"
 APPROVED_FILE="$STATE_DIR/approved-protected-hash"
@@ -205,7 +204,7 @@ cmd_summary() {
   echo "Commit ${rev:0:7} changes protected files (everything except Markdown in $AGENT_SKILLS_DIR):"
   git -C "$REPO" --no-pager diff --stat=72 "${base:-$EMPTY_TREE}" "$rev" -- "${spec[@]}"
   if [[ -n $base ]]; then
-    echo "${REMOTE%.git}/compare/$base...$rev"
+    echo "$WEB_URL/compare/$base...$rev"
   fi
 }
 
@@ -249,7 +248,7 @@ cmd_status() {
   echo "deployed: $(read_file "$DEPLOYED_FILE")"
   echo "pending approval: $(read_file "$PENDING_FILE")"
   echo "last failed: $(read_file "$FAILED_FILE")"
-  echo "GitHub access error: $(read_file "$FETCH_ERROR_FILE")"
+  echo "fetch error: $(read_file "$FETCH_ERROR_FILE")"
 }
 
 case "${1:-run}" in
